@@ -140,5 +140,45 @@ class DecodeTests(unittest.TestCase):
         self.assertTrue(all(not f.stable_value for f in decoded if '?' in f.digits))
 
 
+class ReadoutTests(unittest.TestCase):
+    def test_hold_expires_and_never_crosses_modes(self):
+        from desktop.lcd_gui import Readout
+        from types import SimpleNamespace as Obj
+        view = Readout()
+        valid = Obj(stable_value='0', cols=('0010', '1000'), unit='g')
+        pending = Obj(stable_value='', cols=valid.cols, unit='g')
+        self.assertEqual(view.accept(valid, 0), (valid, False))
+        self.assertEqual(view.accept(pending, .05), (valid, True))
+        self.assertEqual(view.accept(pending, .071), (None, False))
+        for cols, unit in [(('0110', '1000'), 'g'), (('0010', '0100'), 'oz')]:
+            view.accept(valid, 1)
+            self.assertEqual(view.accept(Obj(stable_value='', cols=cols, unit=unit), 1.01), (None, False))
+
+    def test_reference_window(self):
+        from decimal import Decimal
+        from types import SimpleNamespace as Obj
+        from desktop.lcd_gui import CheckWindow, difference
+        check = CheckWindow()
+        def add(i, value='9', unit='g', tare='0'):
+            check.add(Obj(time_us=i*16580, stable_value=value, unit=unit, tare_bit=tare))
+        for i in range(120):
+            add(i, '10' if i == 77 else '9')
+        self.assertEqual(check.snapshot(), ('g', Decimal(9), Decimal(9), Decimal(10), 120))
+        self.assertEqual(difference(Decimal('9'), '0'), '+9')
+        self.assertEqual(difference(Decimal('-0.5'), '0.1'), '-0.6')
+        for bad in ['NaN', 'Inf', 'abc', '', '2e99999']:
+            self.assertIsNone(difference(Decimal('9'), bad))
+        add(120, '')
+        self.assertIsNone(check.snapshot())
+        add(121, unit='oz')
+        self.assertIsNone(check.snapshot())
+        add(122, unit='oz', tare='1')
+        self.assertEqual(len(check.samples), 1)
+        add(125, unit='oz', tare='1')
+        self.assertEqual(len(check.samples), 1)
+        check.add(None)
+        self.assertIsNone(check.snapshot())
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -23,6 +23,9 @@ docs/decoding.md
 docs/data.md
 docs/development.md
 docs/reader.png
+docs/negative.png
+实物.jpg
+docs/scope/README.md
 examples/README.md
 examples/adc/changing.csv
 examples/adc/incomplete.csv
@@ -37,7 +40,7 @@ tests/check_firmware.py
 tests/replay.cpp
 tests/test_lcd.py
 tools/package_source.py
-""".split()
+""".split() + [f"docs/scope/{pin}.jpg" for pin in range(1, 15)]
 
 
 def main():

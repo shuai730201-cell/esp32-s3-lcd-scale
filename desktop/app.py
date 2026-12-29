@@ -206,6 +206,23 @@ def replay(path, codes, export=None, decoded=None):
             output.close()
 
 
+def play_demo(args, stop, notify):
+    """Replay the public sample in device time without opening a port or a recorder."""
+    source = (Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False)
+              else Path(__file__).resolve().parents[1]) / 'examples' / 'modes.lcd'
+    decoder = Decoder(load_codes())
+    frames = [f for row in binary_rows(source, decoder) if (f := decoder.push(row))]
+    if not frames:
+        raise ValueError('示例缺少完整扫描帧')
+    while not stop.is_set():
+        start = time.monotonic()
+        for frame in frames:
+            due = start + (frame.time_us - frames[0].time_us) * 4e-6
+            if stop.wait(max(0, due-time.monotonic())):
+                return
+            notify(status='示例回放', frame=frame, path=None, received=time.monotonic())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     portable = getattr(sys, 'frozen', False)
@@ -220,12 +237,20 @@ def main():
     raw.add_argument('--no-raw', action='store_false', dest='raw', help='只保存解码 CSV（默认）')
     parser.set_defaults(raw=False)
     parser.add_argument('--cli', action='store_true', help='无窗口运行')
+    parser.add_argument('--demo', action='store_true', help='用公开样本循环演示读数窗口，不采集或写入数据')
     parser.add_argument('--seconds', type=float, help='限时采集（秒），默认持续运行')
     parser.add_argument('--replay', type=Path, nargs='+', help='回放旧 ADC CSV 或新 .lcd 文件')
     exports = parser.add_mutually_exclusive_group()
     exports.add_argument('--decoded-csv', type=Path, help='回放单个文件时导出解码 CSV')
     exports.add_argument('--export-csv', type=Path, help='回放单个 .lcd 时导出原始 ADC CSV')
     args = parser.parse_args()
+    if args.demo:
+        if any((args.port, args.cli, args.select_port, args.raw, args.replay, args.codes,
+                args.export_csv, args.decoded_csv, args.seconds is not None)):
+            parser.error('--demo 仅用于离线窗口演示，请单独使用')
+        from .lcd_gui import show
+        show(args, play_demo)
+        return
     if args.export_csv and (not args.replay or len(args.replay) != 1 or args.replay[0].suffix != '.lcd'):
         parser.error('--export-csv 需要 --replay 指定单个 .lcd 文件')
     if args.decoded_csv and (not args.replay or len(args.replay) != 1):
@@ -243,7 +268,12 @@ def main():
         from .ports import choose_port, detect_s3, usb_ports
         args.port = None if args.select_port else detect_s3(usb_ports())
         if not args.port and not args.cli:
-            args.port = choose_port()
+            args.port = choose_port(allow_demo=not args.raw and args.seconds is None)
+            if args.port == 'demo':
+                from .lcd_gui import show
+                args.demo = True
+                show(args, play_demo)
+                return
             if not args.port:
                 return
     args.port = args.port or '/dev/ttyACM0'

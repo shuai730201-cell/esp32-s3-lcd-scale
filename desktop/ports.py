@@ -12,22 +12,28 @@ def detect_s3(ports):
     return matches[0] if len(matches) == 1 else None
 
 
-def choose_port():
+def choose_port(allow_demo=True):
     import tkinter as tk
     from tkinter import ttk
     from pathlib import Path
 
+    from .lcd_gui import ACCENT, BG, EDGE, MUTED, TEXT
+
     root = tk.Tk()
-    root.title('LCD_S3  ·  选择串口')
+    root.title('MAYATECH  ·  选择串口')
     root.resizable(False, False)
-    box = ttk.Frame(root, padding=22)
-    box.pack()
-    ttk.Label(box, text='连接 ESP32-S3', font=('Noto Sans CJK SC', 15, 'bold')).pack(anchor='w')
-    ttk.Label(box, text='请用数据线连接原生 USB 口，然后刷新并选择串口。').pack(anchor='w', pady=8)
-    port = ttk.Combobox(box, width=48)
-    port.pack(fill='x')
-    hint = ttk.Label(box, text='')
-    hint.pack(anchor='w', pady=10)
+    root.configure(bg=BG)
+    face = ('Noto Sans CJK SC', -16)
+    box = tk.Frame(root, bg=BG)
+    box.pack(padx=28, pady=24)
+    tk.Label(box, text='MAYATECH   /   涵道测力计', bg=BG, fg=TEXT,
+             font=(face[0], -21, 'bold')).pack(anchor='w')
+    tk.Label(box, text='将数据线接到 ESP32-S3 原生 USB 口，选择串口。', bg=BG,
+             fg=MUTED, font=face).pack(anchor='w', pady=(8, 14))
+    port = ttk.Combobox(box, width=40, font=('DejaVu Sans Mono', -17))
+    port.pack(fill='x', ipady=4)
+    hint = tk.Label(box, text='', bg=BG, fg=MUTED, font=(face[0], -15))
+    hint.pack(anchor='w', pady=(8, 20))
     result = None
 
     def refresh():
@@ -47,8 +53,21 @@ def choose_port():
         result = device
         root.destroy()
 
-    ttk.Button(box, text='刷新', command=refresh).pack(side='left')
-    ttk.Button(box, text='开始采集', command=connect).pack(side='right')
+    def demo():
+        nonlocal result
+        result = 'demo'
+        root.destroy()
+
+    def action(text, callback, primary=False):
+        tk.Button(box, text=text, command=callback, font=face, cursor='hand2',
+                  relief='flat', highlightthickness=0, bd=0, bg=ACCENT if primary else EDGE,
+                  fg=BG if primary else TEXT, padx=15, pady=7).pack(
+                      side='right' if primary else 'left', padx=(0, 0 if primary else 9))
+
+    action('刷新', refresh)
+    if allow_demo:
+        action('示例回放', demo)
+    action('开始采集', connect, True)
     root.bind('<Return>', connect)
     refresh()
     root.mainloop()
