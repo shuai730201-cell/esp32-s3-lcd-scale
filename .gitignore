@@ -1,0 +1,30 @@
+# Local measurements, serial captures, exports and private files
+/local/
+/recordings/
+/dist/
+/build/
+*.lcd
+*.csv
+!examples/adc/*.csv
+!examples/decoded.csv
+!examples/modes.lcd
+/LCD_*.png
+*.bak
+*.log
+.env
+.env.*
+# Build products
+*.bin
+*.elf
+*.map
+*.o
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+# Editors
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
