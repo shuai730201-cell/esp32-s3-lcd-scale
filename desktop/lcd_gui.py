@@ -1,4 +1,4 @@
-"""Live scale readout. The firmware owns numerical decisions."""
+"""Live thrust meter readout. The firmware owns numerical decisions."""
 from collections import deque
 from datetime import datetime
 import threading
@@ -42,7 +42,7 @@ def show(args, acquire):
     from tkinter import messagebox
 
     root = tk.Tk()
-    root.title('电子秤实时读数  ·  ESP32-S3')
+    root.title('MAYATECH 涵道测力计数字化采集与上位机直连改造')
     root.geometry('720x484')
     root.minsize(650, 460)
     root.configure(bg=BG)
@@ -53,7 +53,7 @@ def show(args, acquire):
 
     head = tk.Frame(root, bg=BG)
     head.pack(fill='x', padx=20, pady=14)
-    label(head, '电子秤实时读数', 20, bold=True).pack(side='left')
+    label(head, 'MAYATECH 涵道测力计', 20, bold=True).pack(side='left')
     label(head, '   ESP32-S3', 13, DIM, mono=True).pack(side='left')
     status = label(head, '正在连接', 14, DIM, True)
     status.pack(side='right')
@@ -61,7 +61,7 @@ def show(args, acquire):
     main = tk.Frame(root, bg=NAVY, height=206)
     main.pack(fill='x', padx=20)
     main.pack_propagate(False)
-    caption = label(main, '当前重量', 15, '#c7dce7')
+    caption = label(main, '当前示数', 15, '#c7dce7')
     caption.place(x=22, y=15)
     tare = label(main, '', 14, '#ffc683')
     tare.place(relx=1, x=-22, y=15, anchor='ne')
@@ -123,7 +123,7 @@ def show(args, acquire):
             return
         last_draw = key
         status.config(text='●  '+msg, fg=TEAL if displayed else '#a95b0a')
-        caption.config(text='上次读数 · 更新中' if held else '当前重量')
+        caption.config(text='上次读数 · 更新中' if held else '当前示数')
         tare.config(text='去皮指示 · 推测' if tared else '')
         number.config(text=value or '—', fg=MINT if value else '#678599')
         unit.config(text=symbol)

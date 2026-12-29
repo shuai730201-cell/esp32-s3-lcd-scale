@@ -133,7 +133,7 @@ def acquire(args, stop, notify):
                                     recorder.write('no_scan', packets)
                                 missing = True
                                 previous = None
-                                publish('等待秤开机或扫描信号')
+                                publish('等待测力计开机或扫描信号')
                             else:
                                 total += 1
                                 count += 1
